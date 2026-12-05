@@ -316,7 +316,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);f
   <div class="mbox">
     <button class="mclose" id="closeProf" type="button" aria-label="Закрыть">×</button>
     <h2 id="profTitle" style="margin:0 0 12px;font-family:var(--font-d);font-size:1.3rem">Профиль</h2>
-    <div class="pinfo"><b id="pNick"></b><span id="pMail"></span><span id="pRole"></span></div>
+    <div class="pinfo"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b id="pNick"></b><span id="pBadge"></span></div><span id="pMail"></span></div>
     <form id="profForm" novalidate>
       <label for="pNew">Ник на сайте</label><input id="pNew" maxlength="16" autocomplete="nickname">
       <button class="btn main" type="submit">Изменить ник</button>
@@ -346,11 +346,12 @@ var SUPABASE_ANON_KEY='sb_publishable_KPbHxPYOBtozwzz_GU_kOA_sUsnbbNk';
   document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener('click',function(){setMode(b.dataset.tab)})});
   var cur=null,pm=$('profModal');
   function nickOf(u){return (u.user_metadata&&u.user_metadata.nick)||u.email}
-  function isCreator(u){return !!(u.app_metadata&&u.app_metadata.role==='creator')}
+  var CREATORS=['bamnicebam@gmail.com'];
+  function isCreator(u){return !!(u.email_confirmed_at||u.confirmed_at)&&CREATORS.indexOf((u.email||'').toLowerCase())>-1||!!(u.app_metadata&&u.app_metadata.role==='creator')}
   function openProf(){
     if(!cur)return;
     $('pNick').textContent=nickOf(cur);$('pMail').textContent=cur.email||'';
-    $('pRole').innerHTML=isCreator(cur)?'<span class="badge">СОЗДАТЕЛЬ</span>':'Игрок';
+    $('pBadge').innerHTML=isCreator(cur)?'<span class="badge">СОЗДАТЕЛЬ</span>':'';
     $('pNew').value=(cur.user_metadata&&cur.user_metadata.nick)||'';
     $('pMsg').textContent='';$('pMsg').className='msg';
     pm.classList.add('open');
