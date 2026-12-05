@@ -144,6 +144,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);f
 .mclose{float:right;background:none;border:0;color:var(--muted);font-size:1.4rem;cursor:pointer;line-height:1}
 
 .badge{display:inline-block;padding:2px 9px;border-radius:99px;font:700 .72rem var(--font-d);letter-spacing:.04em;background:linear-gradient(90deg,#ffc857,#ff5caa);color:#1a0a10;vertical-align:middle}
+.badge.beta{background:linear-gradient(90deg,#2ef2d8,#1e9bff);color:#031015}
 .who{cursor:pointer;background:none;border:0;color:var(--fg);display:inline-flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px}
 .who:hover{background:var(--bg2)}
 .pinfo{display:grid;gap:4px;margin:4px 0 6px;color:var(--muted);font-size:.9rem}
@@ -250,7 +251,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);f
       <p>Клиент выходит для 1.21.4, 1.21.11 и 26.3. Сейчас полностью готова первая.</p>
     </div>
     <div class="vers">
-      <div class="ver"><span class="tag ok">Готова</span><div class="num">1.21.4</div><p>Все функции: HUD, эффекты, картинка, меню и менеджер аккаунтов.</p><a class="btn main" href="#" data-download="1.21.4">Скачать jar</a></div>
+      <div class="ver"><span class="tag ok">Готова</span><div class="num">1.21.4</div><p>Все функции: HUD, эффекты, картинка, меню и менеджер аккаунтов.</p><a class="btn main" href="downloads/DeviceClient-1.21.4.jar" download>Скачать jar</a></div>
       <div class="ver"><span class="tag test">В разработке</span><div class="num">1.21.11</div><p>Запускается. Переносим функции по одной: часть уже работает, часть ещё отключена.</p><a class="btn ghost" href="#" data-download="1.21.11">Скоро</a></div>
       <div class="ver"><span class="tag soon">Планируется</span><div class="num">26.3</div><p>Порт начнётся после 1.21.11.</p><a class="btn ghost" href="#" data-download="26.3">Скоро</a></div>
     </div>
@@ -271,7 +272,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);f
           <li><span><b>Выбери версию</b> 1.21.4 и нажми «Играть». Клиент установится в <code>mods</code> сам.</span></li>
           <li><span><b>Нажми RSHIFT</b> в игре, откроется меню.</span></li>
         </ol>
-        <div class="cta" style="margin-top:6px"><a class="btn main" href="#" data-download="launcher">Скачать лаунчер</a></div>
+        <div class="cta" style="margin-top:6px"><a class="btn ghost" href="#" data-download="launcher">Лаунчер скоро</a></div>
       </div>
       <div class="panel">
         <h3>Store Resource Pack</h3>
@@ -345,13 +346,19 @@ var SUPABASE_ANON_KEY='sb_publishable_KPbHxPYOBtozwzz_GU_kOA_sUsnbbNk';
   document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
   document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener('click',function(){setMode(b.dataset.tab)})});
   var cur=null,pm=$('profModal');
+  function roleOf(u){
+    if(isCreator(u))return {t:'СОЗДАТЕЛЬ',c:''};
+    if(u.app_metadata&&u.app_metadata.role==='beta')return {t:'БЕТА-ТЕСТЕР',c:' beta'};
+    return null;
+  }
+  function badgeHtml(u){var r=roleOf(u);return r?'<span class="badge'+r.c+'">'+r.t+'</span>':''}
   function nickOf(u){return (u.user_metadata&&u.user_metadata.nick)||u.email}
   var CREATORS=['bamnicebam@gmail.com'];
   function isCreator(u){return !!(u.email_confirmed_at||u.confirmed_at)&&CREATORS.indexOf((u.email||'').toLowerCase())>-1||!!(u.app_metadata&&u.app_metadata.role==='creator')}
   function openProf(){
     if(!cur)return;
     $('pNick').textContent=nickOf(cur);$('pMail').textContent=cur.email||'';
-    $('pBadge').innerHTML=isCreator(cur)?'<span class="badge">СОЗДАТЕЛЬ</span>':'';
+    $('pBadge').innerHTML=badgeHtml(cur);
     $('pNew').value=(cur.user_metadata&&cur.user_metadata.nick)||'';
     $('pMsg').textContent='';$('pMsg').className='msg';
     pm.classList.add('open');
@@ -377,7 +384,7 @@ var SUPABASE_ANON_KEY='sb_publishable_KPbHxPYOBtozwzz_GU_kOA_sUsnbbNk';
     if(user){
       a.innerHTML='<button class="who" id="whoBtn" type="button" aria-label="Открыть профиль"><span class="nm"></span></button>';
       a.querySelector('.nm').textContent=nickOf(user);
-      if(isCreator(user)){var b=document.createElement('span');b.className='badge';b.textContent='СОЗДАТЕЛЬ';$('whoBtn').appendChild(b)}
+      var rr=roleOf(user);if(rr){var b=document.createElement('span');b.className='badge'+rr.c;b.textContent=rr.t;$('whoBtn').appendChild(b)}
       $('whoBtn').addEventListener('click',openProf);
     }else{
       closeProf();
