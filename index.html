@@ -142,6 +142,13 @@ footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);f
 .msg{min-height:1.3em;margin-top:12px;font-size:.88rem;color:var(--muted)}
 .msg.err{color:#ff626e}.msg.ok{color:var(--acc)}
 .mclose{float:right;background:none;border:0;color:var(--muted);font-size:1.4rem;cursor:pointer;line-height:1}
+
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font:700 .72rem var(--font-d);letter-spacing:.04em;background:linear-gradient(90deg,#ffc857,#ff5caa);color:#1a0a10;vertical-align:middle}
+.who{cursor:pointer;background:none;border:0;color:var(--fg);display:inline-flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px}
+.who:hover{background:var(--bg2)}
+.pinfo{display:grid;gap:4px;margin:4px 0 6px;color:var(--muted);font-size:.9rem}
+.pinfo b{color:var(--fg);font-family:var(--font-d);font-size:1.1rem}
+.mbox .btn.ghost{background:transparent;color:var(--fg)}
 @media (prefers-reduced-motion:reduce){.logo-stage img{animation:none}html{scroll-behavior:auto}.btn{transition:none}}
 </style>
 
@@ -296,12 +303,26 @@ footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);f
     <h2 id="authTitle" style="margin:0 0 14px;font-family:var(--font-d);font-size:1.3rem">Аккаунт DeviceClient</h2>
     <div class="tabs"><button type="button" class="on" data-tab="in">Вход</button><button type="button" data-tab="up">Регистрация</button></div>
     <form id="authForm" novalidate>
-      <div id="nickRow" hidden><label for="fNick">Ник в Minecraft</label><input id="fNick" autocomplete="nickname" maxlength="16" placeholder="Dlipy"></div>
+      <div id="nickRow" hidden><label for="fNick">Ник на сайте</label><input id="fNick" autocomplete="nickname" maxlength="16" placeholder="Например, Device"></div>
       <label for="fMail">Почта</label><input id="fMail" type="email" autocomplete="email" placeholder="you@mail.com">
       <label for="fPass">Пароль</label><input id="fPass" type="password" autocomplete="current-password" minlength="8" placeholder="Минимум 8 символов">
       <button class="btn main" id="fSubmit" type="submit">Войти</button>
       <div class="msg" id="fMsg" aria-live="polite"></div>
     </form>
+  </div>
+</div>
+
+<div class="modal" id="profModal" role="dialog" aria-modal="true" aria-labelledby="profTitle">
+  <div class="mbox">
+    <button class="mclose" id="closeProf" type="button" aria-label="Закрыть">×</button>
+    <h2 id="profTitle" style="margin:0 0 12px;font-family:var(--font-d);font-size:1.3rem">Профиль</h2>
+    <div class="pinfo"><b id="pNick"></b><span id="pMail"></span><span id="pRole"></span></div>
+    <form id="profForm" novalidate>
+      <label for="pNew">Ник на сайте</label><input id="pNew" maxlength="16" autocomplete="nickname">
+      <button class="btn main" type="submit">Изменить ник</button>
+      <div class="msg" id="pMsg" aria-live="polite"></div>
+    </form>
+    <button class="btn ghost" id="pLogout" type="button">Выйти</button>
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -323,14 +344,42 @@ var SUPABASE_ANON_KEY='sb_publishable_KPbHxPYOBtozwzz_GU_kOA_sUsnbbNk';
   modal.addEventListener('click',function(e){if(e.target===modal)close()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
   document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener('click',function(){setMode(b.dataset.tab)})});
+  var cur=null,pm=$('profModal');
+  function nickOf(u){return (u.user_metadata&&u.user_metadata.nick)||u.email}
+  function isCreator(u){return !!(u.app_metadata&&u.app_metadata.role==='creator')}
+  function openProf(){
+    if(!cur)return;
+    $('pNick').textContent=nickOf(cur);$('pMail').textContent=cur.email||'';
+    $('pRole').innerHTML=isCreator(cur)?'<span class="badge">СОЗДАТЕЛЬ</span>':'Игрок';
+    $('pNew').value=(cur.user_metadata&&cur.user_metadata.nick)||'';
+    $('pMsg').textContent='';$('pMsg').className='msg';
+    pm.classList.add('open');
+  }
+  function closeProf(){pm.classList.remove('open')}
+  $('closeProf').addEventListener('click',closeProf);
+  pm.addEventListener('click',function(e){if(e.target===pm)closeProf()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeProf()});
+  $('pLogout').addEventListener('click',function(){if(sb)sb.auth.signOut();closeProf()});
+  $('profForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var n=$('pNew').value.trim(),m=$('pMsg');
+    if(!/^\w{3,16}$/.test(n)){m.textContent='Ник: 3-16 символов, буквы, цифры и _.';m.className='msg err';return}
+    m.textContent='Сохраняю…';m.className='msg';
+    sb.auth.updateUser({data:{nick:n}}).then(function(r){
+      if(r.error){m.textContent=r.error.message;m.className='msg err';return}
+      cur=r.data.user;m.textContent='Ник изменён!';m.className='msg ok';
+      $('pNick').textContent=n;render(cur);
+    });
+  });
   function render(user){
-    var a=$('acct');
+    var a=$('acct');cur=user||null;
     if(user){
-      var n=(user.user_metadata&&user.user_metadata.nick)||user.email;
-      a.innerHTML='<span class="who"></span><button class="btn ghost" id="logout" type="button">Выйти</button>';
-      a.querySelector('.who').textContent=n;
-      $('logout').addEventListener('click',function(){sb.auth.signOut()});
+      a.innerHTML='<button class="who" id="whoBtn" type="button" aria-label="Открыть профиль"><span class="nm"></span></button>';
+      a.querySelector('.nm').textContent=nickOf(user);
+      if(isCreator(user)){var b=document.createElement('span');b.className='badge';b.textContent='СОЗДАТЕЛЬ';$('whoBtn').appendChild(b)}
+      $('whoBtn').addEventListener('click',openProf);
     }else{
+      closeProf();
       a.innerHTML='<button class="btn main" id="openAuth2" type="button">Войти</button>';
       $('openAuth2').addEventListener('click',open);
     }
